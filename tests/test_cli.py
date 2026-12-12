@@ -234,6 +234,46 @@ class TestCliParser:
         assert args.image_path == "/img.png"
 
 
+class TestEnsureListenerPython:
+    def test_ignores_non_listener_commands(self):
+        with patch("sys.argv", ["trocr", "recognize"]), \
+             patch("os.execv") as mock_exec:
+            tocr_cli._ensure_listener_python()
+        mock_exec.assert_not_called()
+
+    def test_keeps_interpreter_when_manga_ocr_is_importable(self):
+        with patch("sys.argv", ["trocr", "start", "--foreground"]), \
+             patch("importlib.util.find_spec", return_value=object()), \
+             patch("os.execv") as mock_exec:
+            tocr_cli._ensure_listener_python()
+        mock_exec.assert_not_called()
+
+    def test_errors_when_venv_is_missing(self, tmp_path, capsys):
+        with patch("sys.argv", ["trocr", "start", "--foreground"]), \
+             patch("importlib.util.find_spec", return_value=None), \
+             patch.object(tocr_cli, "MANGA_OCR_PYENV_PATH", str(tmp_path / "missing")), \
+             pytest.raises(SystemExit) as exc:
+            tocr_cli._ensure_listener_python()
+        assert exc.value.code == 1
+        assert "not downloaded" in capsys.readouterr().err
+
+    def test_reexecutes_with_venv_python(self, tmp_path):
+        venv_python = tmp_path / "pyenv" / "bin" / "python3"
+        venv_python.parent.mkdir(parents=True)
+        venv_python.write_text("")
+        script = "/usr/bin/transformers_ocr"
+        with patch("sys.argv", [script, "start", "--foreground"]), \
+             patch("importlib.util.find_spec", return_value=None), \
+             patch.object(tocr_cli, "MANGA_OCR_PYENV_PATH", str(venv_python.parent.parent)), \
+             patch("shutil.which", return_value=script), \
+             patch("os.execv") as mock_exec:
+            tocr_cli._ensure_listener_python()
+        mock_exec.assert_called_once_with(
+            str(venv_python),
+            (str(venv_python), os.path.abspath(script), "start", "--foreground"),
+        )
+
+
 class TestCliMain:
     def test_main_no_args(self, capsys):
         with patch("sys.argv", ["trocr"]):

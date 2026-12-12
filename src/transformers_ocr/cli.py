@@ -5,7 +5,9 @@
 """Command-line interface."""
 
 import argparse
+import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,7 +15,11 @@ from argparse import RawTextHelpFormatter
 from typing import Optional
 
 from transformers_ocr import PROGRAM
-from transformers_ocr.config import KNOWN_MODELS, TrOcrConfig
+from transformers_ocr.config import (
+    KNOWN_MODELS,
+    MANGA_OCR_PYENV_PATH,
+    TrOcrConfig,
+)
 from transformers_ocr.download import download_manga_ocr, purge_manga_ocr_data
 from transformers_ocr.exceptions import MissingProgram, ScreenshotCancelled
 from transformers_ocr.fifo import write_command_to_pipe
@@ -33,6 +39,40 @@ def _safe_remove(path: str):
         os.remove(path)
     except OSError:
         pass
+
+
+def _ensure_listener_python() -> None:
+    """Re-exec the listener under the manga-ocr venv when needed.
+
+    The entry point is installed under /usr/bin and may be started by systemd
+    or by the client on the system Python. The OCR dependencies live in the
+    user's venv, so the listener has to switch interpreters before importing
+    manga_ocr.
+    """
+    if len(sys.argv) < 2 or sys.argv[1] not in ("start", "listen"):
+        return
+    if importlib.util.find_spec("manga_ocr") is not None:
+        return
+
+    venv_python = os.path.join(MANGA_OCR_PYENV_PATH, "bin", "python3")
+    if not os.path.isfile(venv_python):
+        print(
+            "manga-ocr is not downloaded. "
+            "Run 'transformers_ocr download' first.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
+
+    script = sys.argv[0]
+    if os.path.basename(script) == "__main__.py":
+        # `python -m transformers_ocr` has no standalone script to re-run.
+        return
+
+    script = shutil.which(script) or script
+    os.execv(
+        venv_python,
+        (venv_python, os.path.abspath(script), *sys.argv[1:]),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -199,6 +239,7 @@ def create_args_parser() -> argparse.ArgumentParser:
 
 
 def main():
+    _ensure_listener_python()
     parser = create_args_parser()
     if len(sys.argv) < 2:
         parser.print_help()

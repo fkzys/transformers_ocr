@@ -1,10 +1,17 @@
-# Copyright: fkzys and contributors
-# License: GNU GPL, version 3 or later; http://www.gnu.org/licenses/gpl.html
-
-"""Native fullscreen capture via ctypes — no external tools required.
+"""
+Native fullscreen capture via ctypes.
 
 X11:     Xlib XGetImage
 Wayland: xdg-desktop-portal Screenshot (D-Bus via libdbus-1)
+
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """
 
 import ctypes
@@ -16,10 +23,6 @@ import string as string_mod
 import sys
 import time
 
-
-# ---------------------------------------------------------------------------
-# SDL2 library loading (shared with preview.py)
-# ---------------------------------------------------------------------------
 
 def _load_lib(names):
     for name in names:
@@ -49,17 +52,9 @@ def _load_sdl2_image():
     return _load_lib(("SDL2_image", "SDL2_image-2.0"))
 
 
-# ---------------------------------------------------------------------------
-# Wayland detection
-# ---------------------------------------------------------------------------
-
 def _is_wayland() -> bool:
     return "WAYLAND_DISPLAY" in os.environ
 
-
-# ---------------------------------------------------------------------------
-# X11 capture via Xlib
-# ---------------------------------------------------------------------------
 
 class _XImage(ctypes.Structure):
     """XImage structure — only the fields we need."""
@@ -207,10 +202,6 @@ def _grab_x11(output_path: str) -> bool:
         xlib.XCloseDisplay(display)
 
 
-# ---------------------------------------------------------------------------
-# Wayland capture via xdg-desktop-portal (D-Bus / libdbus-1)
-# ---------------------------------------------------------------------------
-
 class _DBusError(ctypes.Structure):
     _fields_ = [
         ("name", ctypes.c_char_p),
@@ -222,7 +213,6 @@ class _DBusError(ctypes.Structure):
         ("dummy5", ctypes.c_void_p),
         ("padding1", ctypes.c_void_p),
     ]
-
 
 # libdbus DBusMessageIter is opaque; 14 pointers is generous.
 _ITER_BYTES = 14 * ctypes.sizeof(ctypes.c_void_p)
@@ -539,10 +529,6 @@ def _save_portal_file(uri: str, output_path: str) -> bool:
         print(f"screengrab: failed to save: {e}", file=sys.stderr)
         return False
 
-
-# ---------------------------------------------------------------------------
-# Public API
-# ---------------------------------------------------------------------------
 
 def grab_fullscreen(output_path: str) -> bool:
     """Capture the entire screen and save as PNG.

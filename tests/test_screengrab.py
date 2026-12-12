@@ -1,4 +1,15 @@
-"""Tests for transformers_ocr.screengrab"""
+"""
+Tests for transformers_ocr.screengrab
+
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
 
 import os
 import shutil
@@ -13,11 +24,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from transformers_ocr import screengrab
 
 
-# ═══════════════════════════════════════════════════
-# Wayland detection
-# ═══════════════════════════════════════════════════
-
-
 class TestIsWayland:
     def test_wayland_set(self):
         with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-0"}):
@@ -27,11 +33,6 @@ class TestIsWayland:
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("WAYLAND_DISPLAY", None)
             assert screengrab._is_wayland() is False
-
-
-# ═══════════════════════════════════════════════════
-# grab_fullscreen dispatch
-# ═══════════════════════════════════════════════════
 
 
 class TestGrabFullscreen:
@@ -58,11 +59,6 @@ class TestGrabFullscreen:
              patch.object(screengrab, "_grab_x11", return_value=False):
             assert screengrab.grab_fullscreen("/out.png") is False
         assert "x11 grab failed" in capsys.readouterr().err.lower()
-
-
-# ═══════════════════════════════════════════════════
-# X11 capture
-# ═══════════════════════════════════════════════════
 
 
 class TestGrabX11:
@@ -103,11 +99,6 @@ class TestGrabX11:
             assert screengrab._grab_x11("/out.png") is False
 
 
-# ═══════════════════════════════════════════════════
-# Wayland portal capture
-# ═══════════════════════════════════════════════════
-
-
 class TestGrabWaylandPortal:
     def test_no_libdbus_returns_false(self):
         with patch("ctypes.util.find_library", return_value=None):
@@ -125,11 +116,6 @@ class TestGrabWaylandPortal:
         with patch("ctypes.util.find_library", return_value="libdbus-1.so"), \
              patch("ctypes.CDLL", return_value=mock_dbus):
             assert screengrab._grab_wayland_portal("/out.png") is False
-
-
-# ═══════════════════════════════════════════════════
-# _save_portal_file
-# ═══════════════════════════════════════════════════
 
 
 class TestSavePortalFile:
@@ -162,11 +148,6 @@ class TestSavePortalFile:
         # URI without file:// prefix — removeprefix is a no-op
         result = screengrab._save_portal_file(f"file://{src}", str(dst))
         assert result is True
-
-
-# ═══════════════════════════════════════════════════
-# Library loading helpers
-# ═══════════════════════════════════════════════════
 
 
 class TestLibLoading:
@@ -218,11 +199,6 @@ class TestLibLoading:
             assert screengrab._load_sdl2_image() is mock_lib
 
 
-# ═══════════════════════════════════════════════════
-# D-Bus helper functions
-# ═══════════════════════════════════════════════════
-
-
 class TestDBusHelpers:
     def test_setup_dbus_functions_sets_argtypes(self):
         mock_dbus = MagicMock()
@@ -267,11 +243,6 @@ class TestDBusHelpers:
         mock_dbus.dbus_message_iter_get_arg_type.return_value = screengrab._T_STRING  # not UINT32
         result = screengrab._parse_response_uri(mock_dbus, MagicMock())
         assert result is None
-
-
-# ═══════════════════════════════════════════════════
-# XImage structure
-# ═══════════════════════════════════════════════════
 
 
 class TestXImageStructure:

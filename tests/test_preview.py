@@ -1,4 +1,15 @@
-"""Tests for transformers_ocr.preview — coordinate transforms and rotation."""
+"""
+Tests for transformers_ocr.preview — coordinate transforms and rotation.
+
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
 
 import sys
 from pathlib import Path
@@ -73,11 +84,6 @@ class TestPreviewImageWithSdl:
             result = tocr_preview.preview_image("/input.png")
         assert result == "/input.png"
         assert "failed" in capsys.readouterr().err.lower()
-
-
-# ═══════════════════════════════════════════════════
-# _transform_point helpers
-# ═══════════════════════════════════════════════════
 
 
 class TestTransformPointCW90:
@@ -193,8 +199,6 @@ class TestCropOverlayUnit:
         obj._cursor = None
         return obj
 
-    # ── _effective_size ──
-
     def test_effective_size_no_rotation(self):
         ov = self._make_overlay_stub(800, 600)
         assert ov._effective_size() == (800.0, 600.0)
@@ -213,8 +217,6 @@ class TestCropOverlayUnit:
         ov = self._make_overlay_stub(800, 600)
         ov._rot = 270
         assert ov._effective_size() == (600.0, 800.0)
-
-    # ── coordinate transforms roundtrip ──
 
     def test_screen_to_image_roundtrip(self):
         ov = self._make_overlay_stub(800, 600, 1920, 1080)
@@ -237,8 +239,6 @@ class TestCropOverlayUnit:
         assert abs(ix - 50.0) < 0.01
         assert abs(iy - 50.0) < 0.01
 
-    # ── _viewport_center_in_image / _center_image_point ──
-
     def test_viewport_center_roundtrip(self):
         ov = self._make_overlay_stub(800, 600, 1920, 1080)
         ov._zoom = 1.5
@@ -257,8 +257,6 @@ class TestCropOverlayUnit:
         sx, sy = ov._image_to_screen(0.0, 0.0)
         assert abs(sx - 1920 / 2) < 0.01
         assert abs(sy - 1080 / 2) < 0.01
-
-    # ── _get_crop_rect ──
 
     def test_get_crop_rect_no_selection(self):
         ov = self._make_overlay_stub()
@@ -350,8 +348,6 @@ class TestCropOverlayUnit:
         rx, ry, rw, rh = rect
         assert rw > 0 and rh > 0
 
-    # ── _fit ──
-
     def test_fit_resets_offset(self):
         ov = self._make_overlay_stub(800, 600, 1920, 1080)
         ov._ox = 100.0
@@ -362,8 +358,6 @@ class TestCropOverlayUnit:
         assert ov._oy == 0.0
         expected_zoom = min(1920 / 800, 1080 / 600)
         assert abs(ov._zoom - expected_zoom) < 0.001
-
-    # ── _zoom_at ──
 
     def test_zoom_at_increases(self):
         ov = self._make_overlay_stub()
@@ -396,8 +390,6 @@ class TestCropOverlayUnit:
         ov._zoom_at(2.0, 960.0, 540.0)
         assert ov._zoom == ov._MAX_ZOOM
         assert ov._ox == old_ox
-
-    # ── _rotate (new behavior: preserves selection and viewport) ──
 
     def test_rotate_cw_preserves_selection(self):
         ov = self._make_overlay_stub()
@@ -468,8 +460,6 @@ class TestCropOverlayUnit:
         ov._rotate(90)
         assert ov._rot == 90
         assert ov._has_sel is False
-
-    # ── _accept / _cancel ──
 
     def test_cancel_sets_result_none(self):
         ov = self._make_overlay_stub()

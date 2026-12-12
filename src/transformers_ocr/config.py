@@ -1,18 +1,21 @@
-# Copyright: Ren Tatsumoto <tatsu at autistici.org> and contributors
-# Copyright: fkzys and contributors
-# License: GNU GPL, version 3 or later; http://www.gnu.org/licenses/gpl.html
+"""
+Configuration loading and path constants.
 
-"""Configuration loading and path constants."""
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
 
 import os
 import shlex
 import tempfile
 from pathlib import Path
 
-
-# ---------------------------------------------------------------------------
-# Paths
-# ---------------------------------------------------------------------------
 
 def _get_home() -> str:
     """Get the user's home directory safely."""
@@ -36,7 +39,6 @@ def _get_runtime_dir() -> str:
         )
     os.makedirs(subdir, mode=0o700, exist_ok=True)
     return subdir
-
 
 HOME = _get_home()
 RUNTIME_DIR = _get_runtime_dir()
@@ -67,10 +69,6 @@ KNOWN_MODELS = (
 )
 DEFAULT_MODEL = "tatsumoto/manga-ocr-base"
 
-
-# ---------------------------------------------------------------------------
-# Config file parsing
-# ---------------------------------------------------------------------------
 
 def _is_valid_key_val_pair(line: str) -> bool:
     return "=" in line and not line.startswith("#")

@@ -1,4 +1,15 @@
-"""Tests for transformers_ocr.cli"""
+"""
+Tests for transformers_ocr.cli
+
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
 
 import os
 import subprocess
@@ -14,11 +25,6 @@ from transformers_ocr import config as tocr_config
 from transformers_ocr import cli as tocr_cli
 from transformers_ocr import process as tocr_process
 from transformers_ocr.exceptions import MissingProgram, ScreenshotCancelled
-
-
-# ═══════════════════════════════════════════════════
-# Status
-# ═══════════════════════════════════════════════════
 
 
 class TestStatus:
@@ -40,11 +46,6 @@ class TestStatus:
         out = capsys.readouterr().out
         assert "Stopped" in out
         assert "Wayland" in out
-
-
-# ═══════════════════════════════════════════════════
-# run_ocr — image_path provided
-# ═══════════════════════════════════════════════════
 
 
 class TestRunOcrWithImagePath:
@@ -143,11 +144,6 @@ class TestStageImage:
         mock_rm.assert_called_once_with(str(staged))
 
 
-# ═══════════════════════════════════════════════════
-# run_ocr — screenshot path (no image_path)
-# ═══════════════════════════════════════════════════
-
-
 class TestRunOcrScreenshot:
     """Tests for run_ocr without image_path (fullscreen screenshot + preview)."""
 
@@ -209,11 +205,6 @@ class TestRunOcrScreenshot:
             assert cmd.delete_after is True
 
 
-# ═══════════════════════════════════════════════════
-# CLI parser
-# ═══════════════════════════════════════════════════
-
-
 class TestCliParser:
     def test_parser_recognize(self):
         args = tocr_cli.create_args_parser().parse_args(["recognize"])
@@ -255,8 +246,6 @@ class TestCliParser:
 
     def test_parser_alias_listen(self):
         assert hasattr(tocr_cli.create_args_parser().parse_args(["listen"]), "func")
-
-    # ── --preview flag removed ──
 
     def test_parser_recognize_no_preview_flag(self):
         """--preview flag was removed; passing it should fail."""

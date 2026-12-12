@@ -1,7 +1,5 @@
-# Copyright: fkzys and contributors
-# License: GNU GPL, version 3 or later; http://www.gnu.org/licenses/gpl.html
-
-"""Fullscreen overlay for cropping, with pan/zoom/rotate.
+"""
+Fullscreen overlay for cropping, with pan/zoom/rotate.
 
 Takes a fullscreen screenshot as input, lets the user select
 a region to crop, then returns the cropped (and optionally
@@ -16,6 +14,15 @@ Rotate     ``r`` → CW 90°,  ``R`` → CCW 90°
 Reset      ``0``
 Accept     Enter  /  Space  (crops to selection)
 Cancel     Escape  /  right-click  /  close window
+
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """
 
 import ctypes
@@ -42,7 +49,6 @@ def _load_lib(names):
             except OSError:
                 continue
     return None
-
 
 _sdl = _load_lib(("SDL2", "SDL2-2.0"))
 _img = _load_lib(("SDL2_image", "SDL2_image-2.0"))
@@ -183,7 +189,6 @@ if _HAS_SDL2:
             ("_padding", _u8 * 128),
         ]
 
-    # --- function signatures ---
     _sdl.SDL_Init.argtypes = [_u32]; _sdl.SDL_Init.restype = _c_int
     _sdl.SDL_Quit.argtypes = []; _sdl.SDL_Quit.restype = None
     _sdl.SDL_SetHint.argtypes = [_c_char_p, _c_char_p]; _sdl.SDL_SetHint.restype = ctypes.c_bool
@@ -240,10 +245,6 @@ if _HAS_SDL2:
     _sdl_blit = _sdl.SDL_UpperBlit
 
 
-# ---------------------------------------------------------------------------
-# Public API
-# ---------------------------------------------------------------------------
-
 def preview_available() -> bool:
     return _HAS_SDL2
 
@@ -262,10 +263,6 @@ def preview_image(
         print(f"Preview failed: {exc}", file=sys.stderr)
         return image_path
 
-
-# ---------------------------------------------------------------------------
-# Coordinate transform helper
-# ---------------------------------------------------------------------------
 
 def _transform_point_cw90(x: float, y: float, ew: float, _eh: float) -> tuple[float, float]:
     """Transform a point from old rotated space to new rotated space after CW 90°.
@@ -294,10 +291,6 @@ def _transform_point(
         cw, ch = ch, cw  # effective size swaps after each 90°
     return cx, cy
 
-
-# ---------------------------------------------------------------------------
-# Crop overlay
-# ---------------------------------------------------------------------------
 
 class _CropOverlay:
     """Fullscreen overlay: user draws a rectangle to crop, can rotate."""
@@ -337,7 +330,6 @@ class _CropOverlay:
         self._ptr_x: int = 0
         self._ptr_y: int = 0
 
-        # --- init ---
         if _sdl.SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0:
             raise RuntimeError(f"SDL_Init: {_sdl.SDL_GetError().decode()}")
         _img.IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG)
@@ -392,8 +384,6 @@ class _CropOverlay:
 
         self._fit()
 
-    # ── coordinate transforms ───────────────────────────────────────
-
     def _effective_size(self) -> tuple[float, float]:
         if (self._rot // 90) % 2 == 1:
             return float(self._img_h), float(self._img_w)
@@ -441,8 +431,6 @@ class _CropOverlay:
         self._ox = 0.0
         self._oy = 0.0
         self._needs_redraw = True
-
-    # ── render ──────────────────────────────────────────────────────
 
     def _render(self):
         sw, sh = self._scr_w, self._scr_h
@@ -540,8 +528,6 @@ class _CropOverlay:
         border = SDL_Rect(isx0, isy0, isx1 - isx0, isy1 - isy0)
         _sdl.SDL_RenderDrawRect(self._renderer, ctypes.byref(border))
 
-    # ── zoom ────────────────────────────────────────────────────────
-
     def _zoom_at(self, factor: float, px: float, py: float):
         old = self._zoom
         new = max(self._MIN_ZOOM, min(self._MAX_ZOOM, old * factor))
@@ -593,8 +579,6 @@ class _CropOverlay:
         self._center_image_point(new_vc_x, new_vc_y)
 
         self._needs_redraw = True
-
-    # ── crop & save ─────────────────────────────────────────────────
 
     def _get_crop_rect(self) -> Optional[tuple[int, int, int, int]]:
         """Return (x, y, w, h) in original image pixels, or None."""
@@ -676,8 +660,6 @@ class _CropOverlay:
         _sdl.SDL_FreeSurface(out_surf)
         return out_path
 
-    # ── accept / cancel ─────────────────────────────────────────────
-
     def _accept(self):
         self._result = self._save_cropped()
         self._running = False
@@ -685,8 +667,6 @@ class _CropOverlay:
     def _cancel(self):
         self._result = None
         self._running = False
-
-    # ── event loop ──────────────────────────────────────────────────
 
     def run(self) -> Optional[str]:
         ev = SDL_Event()

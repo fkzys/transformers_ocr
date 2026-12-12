@@ -1,8 +1,15 @@
-# Copyright: Ren Tatsumoto <tatsu at autistici.org> and contributors
-# Copyright: fkzys and contributors
-# License: GNU GPL, version 3 or later; http://www.gnu.org/licenses/gpl.html
+"""
+Command-line interface.
 
-"""Command-line interface."""
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
 
 import argparse
 import importlib.util
@@ -93,10 +100,6 @@ def _ensure_listener_python() -> None:
     )
 
 
-# ---------------------------------------------------------------------------
-# Client-side OCR entry point
-# ---------------------------------------------------------------------------
-
 def run_ocr(
     command: str,
     image_path: Optional[str] = None,
@@ -153,10 +156,6 @@ def run_ocr(
     )
 
 
-# ---------------------------------------------------------------------------
-# Top-level actions
-# ---------------------------------------------------------------------------
-
 def run_listener():
     MangaOcrWrapper().init().loop()
 
@@ -185,10 +184,6 @@ def print_status():
 def _prog_name() -> str:
     return os.path.basename(sys.argv[0])
 
-
-# ---------------------------------------------------------------------------
-# Argument parser
-# ---------------------------------------------------------------------------
 
 def create_args_parser() -> argparse.ArgumentParser:
     platform = Platform.current()

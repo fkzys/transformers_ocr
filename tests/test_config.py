@@ -1,4 +1,15 @@
-"""Tests for transformers_ocr.config"""
+"""
+Tests for transformers_ocr.config
+
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
 
 import os
 import sys
@@ -101,8 +112,6 @@ class TestTrOcrConfig:
 
     def test_default_model_is_safetensors(self):
         assert tocr_config.DEFAULT_MODEL == "tatsumoto/manga-ocr-base"
-
-    # ── preview config option removed ──
 
     def test_no_preview_attribute(self):
         """The 'preview' config option was removed."""

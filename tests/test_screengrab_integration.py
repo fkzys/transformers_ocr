@@ -1,4 +1,5 @@
-"""Integration tests for transformers_ocr.screengrab — require Xvfb.
+"""
+Integration tests for transformers_ocr.screengrab — require Xvfb.
 
 Run via:
     make test-xvfb
@@ -7,6 +8,15 @@ Requires: xorg-server-xvfb, libx11, sdl2, sdl2_image, python-pytest-timeout
 
 IMPORTANT: WAYLAND_DISPLAY must be unset when running these tests,
 otherwise they will be skipped. The Makefile handles this via `env -u`.
+
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """
 
 import ctypes
@@ -22,10 +32,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from transformers_ocr import screengrab
 
-
-# ═══════════════════════════════════════════════════
-# Skip conditions
-# ═══════════════════════════════════════════════════
 
 def _has_display() -> bool:
     return bool(os.environ.get("DISPLAY"))
@@ -79,7 +85,6 @@ def _skip_reason() -> str:
         return f"Cannot open DISPLAY={os.environ.get('DISPLAY')}"
     return ""
 
-
 requires_x11 = pytest.mark.skipif(
     _has_wayland() or not (_has_display() and _can_open_display()),
     reason=_skip_reason(),
@@ -89,10 +94,6 @@ requires_sdl2 = pytest.mark.skipif(
     reason="SDL2 / SDL2_image not available",
 )
 
-
-# ═══════════════════════════════════════════════════
-# Helper
-# ═══════════════════════════════════════════════════
 
 def _get_png_dimensions(path: str) -> tuple[int, int]:
     """Read width/height from PNG IHDR chunk."""
@@ -142,10 +143,6 @@ def _get_root_geometry() -> tuple[int, int]:
         xlib.XCloseDisplay(display)
 
 
-# ═══════════════════════════════════════════════════
-# Xlib basic sanity
-# ═══════════════════════════════════════════════════
-
 @requires_x11
 class TestXlibSanity:
     """Verify we can talk to X at all."""
@@ -174,10 +171,6 @@ class TestXlibSanity:
         assert w == 1920, f"Expected width=1920, got {w}"
         assert h == 1080, f"Expected height=1080, got {h}"
 
-
-# ═══════════════════════════════════════════════════
-# _grab_x11 integration
-# ═══════════════════════════════════════════════════
 
 @requires_x11
 @requires_sdl2
@@ -233,10 +226,6 @@ class TestGrabX11Integration:
         assert out2.stat().st_size > 0
 
 
-# ═══════════════════════════════════════════════════
-# grab_fullscreen integration (X11 path)
-# ═══════════════════════════════════════════════════
-
 @requires_x11
 @requires_sdl2
 class TestGrabFullscreenX11:
@@ -259,10 +248,6 @@ class TestGrabFullscreenX11:
         output = tmp_path / "full.png"
         assert screengrab.grab_fullscreen(str(output)) is True
 
-
-# ═══════════════════════════════════════════════════
-# Capture content validation
-# ═══════════════════════════════════════════════════
 
 @requires_x11
 @requires_sdl2

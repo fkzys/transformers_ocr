@@ -1,4 +1,15 @@
-"""Tests for transformers_ocr.wrapper (MangaOcrWrapper)."""
+"""
+Tests for transformers_ocr.wrapper (MangaOcrWrapper).
+
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
 
 import os
 import subprocess
@@ -29,8 +40,6 @@ class TestMangaOcrWrapper:
             w._mocr = MagicMock()
             return w
 
-    # ── _ocr text replacements ──
-
     def test_ocr_ascii_ellipsis(self):
         w = self._make_wrapper()
         w._mocr.return_value = "text...end"
@@ -55,8 +64,6 @@ class TestMangaOcrWrapper:
         w = self._make_wrapper()
         w._mocr.return_value = "a...b。。。c"
         assert w._ocr("/f") == "a…b…c"
-
-    # ── _process_command ──
 
     def test_process_stop(self):
         w = self._make_wrapper()
@@ -102,8 +109,6 @@ class TestMangaOcrWrapper:
         with patch.object(tocr_wrapper, "notify_send"), patch.object(w, "_to_clip"):
             w._process_command(OcrCommand(action="recognize", file_path=str(img), delete_after=False))
         assert img.exists()
-
-    # ── _to_clip ──
 
     def test_to_clip_stdin(self):
         w = self._make_wrapper()
@@ -151,8 +156,6 @@ class TestMangaOcrWrapper:
             proc.kill.assert_called_once()
             assert "timed out" in mock_notify.call_args[0][0].lower()
 
-    # ── _maybe_save_result ──
-
     def test_maybe_save_result(self, tmp_path):
         sdir = tmp_path / "shots"
         sdir.mkdir()
@@ -167,8 +170,6 @@ class TestMangaOcrWrapper:
     def test_maybe_save_result_disabled(self, tmp_path):
         w = self._make_wrapper(screenshot_dir=None)
         w._maybe_save_result("/fake.png", "text")
-
-    # ── _load_model ──
 
     def test_load_model_passes_config(self):
         mock_manga_ocr = MagicMock()

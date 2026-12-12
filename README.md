@@ -15,7 +15,7 @@ This is a maintained fork of the [original project](https://github.com/Ajatt-Too
 
 https://user-images.githubusercontent.com/69171671/177458117-ba858b79-0b2e-4605-9985-5801d9685bd6.mp4
 
-Screen capture and the crop overlay use native libraries like Xlib, D-Bus, SDL2 loaded via ctypes; no external screenshot tools are required.
+Screen capture and the crop overlay use native libraries like Xlib, D-Bus, SDL2 loaded via ctypes.\
 The `manga-ocr`, `transformers`, and `torch` packages are installed into an isolated virtual environment under `~/.local/share/manga_ocr` to keep your system clean.
 
 > If your machine is slow, consider using Tesseract instead.
@@ -82,7 +82,8 @@ gitpkg install transformers_ocr
 
 </details>
 
-On X11 the screenshot is saved through SDL2_image, so both SDL2 libraries are required for capture. On Wayland only the overlay needs them and without it the full screenshot is sent to OCR.
+On X11 the screenshot is saved through SDL2_image, so both SDL2 libraries are required for capture.\
+On Wayland only the overlay needs them and without it the full screenshot is sent to OCR.
 
 **Step 2.** Clone and install.
 

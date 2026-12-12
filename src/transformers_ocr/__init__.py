@@ -1,7 +1,14 @@
-# Copyright: Ren Tatsumoto <tatsu at autistici.org> and contributors
-# Copyright: fkzys and contributors
-# License: GNU GPL, version 3 or later; http://www.gnu.org/licenses/gpl.html
+"""
+Transformers OCR — screen OCR tool using Hugging Face models.
 
-"""Transformers OCR — screen OCR tool using Hugging Face models."""
+ Copyright (C) Ren Tatsumoto <tatsu at autistici.org> and contributors
+ Copyright (C) 2026 fkzys <fkzys@proton.me>
+                    https://github.com/fkzys/transformers_ocr
+
+ SPDX-License-Identifier: GPL-3.0-or-later
+
+ You should have received a copy of the GNU General Public License
+ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""
 
 PROGRAM = "transformers_ocr"

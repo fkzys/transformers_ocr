@@ -25,6 +25,8 @@ import sys
 import tempfile
 from typing import Optional
 
+from transformers_ocr.config import RUNTIME_DIR
+
 
 def _load_lib(names):
     for name in names:
@@ -664,7 +666,7 @@ class _CropOverlay:
         if self._can_overwrite:
             out_path = self._path
         else:
-            fd, out_path = tempfile.mkstemp(suffix=".png")
+            fd, out_path = tempfile.mkstemp(suffix=".png", dir=RUNTIME_DIR)
             os.close(fd)
 
         if _img.IMG_SavePNG(out_surf, out_path.encode("utf-8")) != 0:

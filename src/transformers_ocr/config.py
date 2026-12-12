@@ -26,7 +26,7 @@ def _get_home() -> str:
 
 
 def _get_runtime_dir() -> str:
-    """Return a user-private directory for PID / FIFO files."""
+    """Return a user-private directory for runtime and temporary files."""
     runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
     if runtime_dir and os.path.isdir(runtime_dir):
         subdir = os.path.join(runtime_dir, "transformers_ocr")

@@ -18,6 +18,7 @@ from transformers_ocr import PROGRAM
 from transformers_ocr.config import (
     KNOWN_MODELS,
     MANGA_OCR_PYENV_PATH,
+    RUNTIME_DIR,
     TrOcrConfig,
 )
 from transformers_ocr.download import download_manga_ocr, purge_manga_ocr_data
@@ -39,6 +40,23 @@ def _safe_remove(path: str):
         os.remove(path)
     except OSError:
         pass
+
+
+def _stage_image(image_path: str) -> str:
+    """Copy an image into RUNTIME_DIR so the listener can read it.
+
+    The listener may run in a sandbox with a private /tmp, so files outside
+    the runtime dir are not visible to it.
+    """
+    suffix = os.path.splitext(image_path)[1] or ".png"
+    fd, staged = tempfile.mkstemp(suffix=suffix, dir=RUNTIME_DIR)
+    os.close(fd)
+    try:
+        shutil.copyfile(image_path, staged)
+    except BaseException:
+        _safe_remove(staged)
+        raise
+    return staged
 
 
 def _ensure_listener_python() -> None:
@@ -90,22 +108,26 @@ def run_ocr(
     if image_path is not None:
         from transformers_ocr.preview import preview_image
 
-        result = preview_image(image_path, can_overwrite=False)
-        if result is None:
-            raise ScreenshotCancelled()
-        delete_after = result != image_path
-        image_path = result
-
-        write_command_to_pipe(
-            OcrCommand(
-                action=command,
-                file_path=image_path,
-                delete_after=delete_after,
+        staged = _stage_image(image_path)
+        try:
+            result = preview_image(staged, can_overwrite=True)
+            if result is None:
+                raise ScreenshotCancelled()
+            if result != staged:
+                _safe_remove(staged)
+            write_command_to_pipe(
+                OcrCommand(
+                    action=command,
+                    file_path=result,
+                    delete_after=True,
+                )
             )
-        )
+        except BaseException:
+            _safe_remove(staged)
+            raise
         return
 
-    fd, screenshot_path = tempfile.mkstemp(suffix=".png")
+    fd, screenshot_path = tempfile.mkstemp(suffix=".png", dir=RUNTIME_DIR)
     os.close(fd)
 
     try:

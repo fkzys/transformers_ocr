@@ -16,7 +16,7 @@ Command and configuration reference.
 | `purge` | Delete the venv, model data, and the whole Hugging Face cache. Alias `nuke`. |
 
 `recognize` and `hold` accept `--image-path PATH` to OCR a file instead of the screen.
-The original file is never deleted; a cropped temporary copy is used and removed after recognition.
+The original file is never deleted; a temporary copy is staged in the runtime dir and removed after recognition.
 
 ## Crop overlay
 

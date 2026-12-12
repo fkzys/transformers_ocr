@@ -8,8 +8,9 @@
   recreated on every run.
 - Model weights: `~/.cache/huggingface`, downloaded on the first recognition.
 - Config: `~/.config/transformers_ocr/config`.
-- Runtime files: `$XDG_RUNTIME_DIR/transformers_ocr/` (FIFO, PID, lock), or
-  `$TMPDIR/transformers_ocr-<uid>/` when the runtime dir is unavailable.
+- Runtime and temporary files: `$XDG_RUNTIME_DIR/transformers_ocr/`
+  (FIFO, PID, lock, screenshots, crops), or
+  `$TMPDIR/transformers_ocr_<uid>/` when the runtime dir is unavailable.
 - systemd user unit: `transformers_ocr.service` under `/usr/lib/systemd/user`.
 
 ## Listener

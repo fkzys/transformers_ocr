@@ -48,49 +48,99 @@ class TestStatus:
 
 
 class TestRunOcrWithImagePath:
-    """Tests for run_ocr when image_path is given (always goes through preview)."""
+    """Tests for run_ocr when image_path is given (staged into RUNTIME_DIR)."""
 
-    def test_with_image_path_accept_cropped(self):
-        """preview_image returns a different path → delete_after=True."""
+    def test_with_image_path_accept(self):
+        """Staged copy is previewed; the listener always deletes the temp file."""
         with patch.object(tocr_config, "CONFIG_PATH", "/nonexistent"), \
              patch.object(tocr_cli, "ensure_listening"), \
-             patch("transformers_ocr.preview.preview_image", return_value="/tmp/cropped.png") as mock_preview, \
+             patch.object(tocr_cli, "_stage_image", return_value="/runtime/staged.png") as mock_stage, \
+             patch("transformers_ocr.preview.preview_image", return_value="/runtime/staged.png") as mock_preview, \
              patch.object(tocr_cli, "write_command_to_pipe") as mock_write:
             tocr_cli.run_ocr("recognize", image_path="/img.png")
-            mock_preview.assert_called_once_with("/img.png", can_overwrite=False)
+            mock_stage.assert_called_once_with("/img.png")
+            mock_preview.assert_called_once_with("/runtime/staged.png", can_overwrite=True)
             cmd = mock_write.call_args[0][0]
             assert cmd.action == "recognize"
-            assert cmd.file_path == "/tmp/cropped.png"
+            assert cmd.file_path == "/runtime/staged.png"
             assert cmd.delete_after is True
 
-    def test_with_image_path_same_returned(self):
-        """preview_image returns same path → delete_after=False."""
+    def test_with_image_path_different_preview_result(self):
+        """If preview returns another path, the staged copy is removed."""
         with patch.object(tocr_config, "CONFIG_PATH", "/nonexistent"), \
              patch.object(tocr_cli, "ensure_listening"), \
-             patch("transformers_ocr.preview.preview_image", return_value="/img.png"), \
+             patch.object(tocr_cli, "_stage_image", return_value="/runtime/staged.png"), \
+             patch("transformers_ocr.preview.preview_image", return_value="/runtime/cropped.png"), \
+             patch.object(tocr_cli, "_safe_remove") as mock_rm, \
              patch.object(tocr_cli, "write_command_to_pipe") as mock_write:
             tocr_cli.run_ocr("recognize", image_path="/img.png")
+            mock_rm.assert_called_once_with("/runtime/staged.png")
             cmd = mock_write.call_args[0][0]
-            assert cmd.file_path == "/img.png"
-            assert cmd.delete_after is False
+            assert cmd.file_path == "/runtime/cropped.png"
+            assert cmd.delete_after is True
 
     def test_with_image_path_cancelled(self):
-        """preview_image returns None → ScreenshotCancelled."""
+        """preview_image returns None → staged file removed and ScreenshotCancelled."""
         with patch.object(tocr_config, "CONFIG_PATH", "/nonexistent"), \
              patch.object(tocr_cli, "ensure_listening"), \
+             patch.object(tocr_cli, "_stage_image", return_value="/runtime/staged.png"), \
              patch("transformers_ocr.preview.preview_image", return_value=None), \
+             patch.object(tocr_cli, "_safe_remove") as mock_rm, \
              pytest.raises(ScreenshotCancelled):
             tocr_cli.run_ocr("recognize", image_path="/img.png")
+        mock_rm.assert_called_once_with("/runtime/staged.png")
 
     def test_hold_with_image_path(self):
         """hold command with image_path works the same way."""
         with patch.object(tocr_config, "CONFIG_PATH", "/nonexistent"), \
              patch.object(tocr_cli, "ensure_listening"), \
-             patch("transformers_ocr.preview.preview_image", return_value="/img.png"), \
+             patch.object(tocr_cli, "_stage_image", return_value="/runtime/staged.png"), \
+             patch("transformers_ocr.preview.preview_image", return_value="/runtime/staged.png"), \
              patch.object(tocr_cli, "write_command_to_pipe") as mock_write:
             tocr_cli.run_ocr("hold", image_path="/img.png")
             cmd = mock_write.call_args[0][0]
             assert cmd.action == "hold"
+            assert cmd.delete_after is True
+
+
+class TestStageImage:
+    """Tests for staging --image-path input into RUNTIME_DIR."""
+
+    def test_copies_into_runtime_dir(self, tmp_path):
+        src = tmp_path / "source.png"
+        src.write_bytes(b"image-bytes")
+        staged = tmp_path / "staged.png"
+        with patch.object(tocr_cli, "RUNTIME_DIR", str(tmp_path)), \
+             patch("tempfile.mkstemp", return_value=(99, str(staged))) as mock_mkstemp, \
+             patch("os.close"):
+            result = tocr_cli._stage_image(str(src))
+        assert result == str(staged)
+        assert staged.read_bytes() == b"image-bytes"
+        mock_mkstemp.assert_called_once_with(suffix=".png", dir=str(tmp_path))
+
+    def test_preserves_suffix(self, tmp_path):
+        src = tmp_path / "source.jpg"
+        src.write_bytes(b"image-bytes")
+        staged = tmp_path / "staged.jpg"
+        with patch.object(tocr_cli, "RUNTIME_DIR", str(tmp_path)), \
+             patch("tempfile.mkstemp", return_value=(99, str(staged))) as mock_mkstemp, \
+             patch("os.close"):
+            result = tocr_cli._stage_image(str(src))
+        assert result == str(staged)
+        mock_mkstemp.assert_called_once_with(suffix=".jpg", dir=str(tmp_path))
+
+    def test_copy_failure_removes_staged(self, tmp_path):
+        src = tmp_path / "source.png"
+        src.write_bytes(b"image-bytes")
+        staged = tmp_path / "staged.png"
+        with patch.object(tocr_cli, "RUNTIME_DIR", str(tmp_path)), \
+             patch("tempfile.mkstemp", return_value=(99, str(staged))), \
+             patch("os.close"), \
+             patch("shutil.copyfile", side_effect=OSError("copy failed")), \
+             patch.object(tocr_cli, "_safe_remove") as mock_rm, \
+             pytest.raises(OSError, match="copy failed"):
+            tocr_cli._stage_image(str(src))
+        mock_rm.assert_called_once_with(str(staged))
 
 
 # ═══════════════════════════════════════════════════
@@ -105,12 +155,15 @@ class TestRunOcrScreenshot:
         """Fullscreen screenshot taken, then preview, result forwarded."""
         with patch.object(tocr_config, "CONFIG_PATH", "/nonexistent"), \
              patch.object(tocr_cli, "ensure_listening"), \
-             patch("tempfile.mkstemp", return_value=(99, "/tmp/full.png")), \
+             patch("tempfile.mkstemp", return_value=(99, "/tmp/full.png")) as mock_mkstemp, \
              patch("os.close"), \
              patch.object(tocr_cli, "take_fullscreen_screenshot") as mock_fs, \
              patch("transformers_ocr.preview.preview_image", return_value="/tmp/cropped.png"), \
              patch.object(tocr_cli, "write_command_to_pipe") as mock_write:
             tocr_cli.run_ocr("recognize")
+            mock_mkstemp.assert_called_once_with(
+                suffix=".png", dir=tocr_cli.RUNTIME_DIR
+            )
             mock_fs.assert_called_once_with("/tmp/full.png")
             cmd = mock_write.call_args[0][0]
             assert cmd.file_path == "/tmp/cropped.png"
